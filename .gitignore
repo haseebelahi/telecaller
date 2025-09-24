@@ -1,0 +1,8 @@
+.env
+dist
+node_modules
+*.log
+~$*.xls*
+.DS_Store
+.claude
+phone-numbers.xlsx

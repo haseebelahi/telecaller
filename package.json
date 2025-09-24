@@ -1,0 +1,27 @@
+{
+  "name": "call-connector-agent",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "ts-node src/index.ts",
+    "dev": "ts-node src/index.ts",
+    "test-call": "ts-node src/index.ts -- --test",
+    "list-rooms": "ts-node src/index.ts -- --list-rooms",
+    "list-trunks": "ts-node src/index.ts -- --list-trunks",
+    "trunk-status": "ts-node src/index.ts -- --trunk-status",
+    "cleanup": "ts-node src/index.ts -- --cleanup"
+  },
+  "dependencies": {
+    "@types/node": "^24.5.2",
+    "dotenv": "^17.2.2",
+    "livekit-server-sdk": "^2.13.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.2",
+    "xlsx": "^0.18.5"
+  }
+}
