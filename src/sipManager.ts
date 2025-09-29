@@ -61,6 +61,8 @@ export class SIPManager {
     phoneNumber: string,
     roomName: string,
     participantName: string,
+    participantAttributes?: Record<string, string>,
+    participantMetadata?: string,
     trunkId?: string
   ): Promise<any> {
     try {
@@ -78,10 +80,11 @@ export class SIPManager {
         {
           participantIdentity: `caller-${phoneNumber.replace(/[^0-9]/g, '')}-${Date.now()}`,
           participantName: participantName,
-          participantMetadata: JSON.stringify({
+          participantMetadata: participantMetadata || JSON.stringify({
             phoneNumber: phoneNumber,
             callTime: new Date().toISOString()
           }),
+          participantAttributes: participantAttributes || {},
           krispEnabled: true,
           waitUntilAnswered: true,
           playDialtone: true,

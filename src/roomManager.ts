@@ -13,18 +13,20 @@ export class RoomManager {
     this.roomService = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
   }
 
-  async createRoom(roomName: string): Promise<void> {
+  async createRoom(roomName: string, roomMetadata?: string): Promise<void> {
     try {
+      const defaultMetadata = JSON.stringify({
+        purpose: 'voice-call',
+        created: new Date().toISOString()
+      });
+
       await this.roomService.createRoom({
         name: roomName,
         emptyTimeout: 30 * 60, // 30 minutes
         maxParticipants: 10,
-        metadata: JSON.stringify({
-          purpose: 'voice-call',
-          created: new Date().toISOString()
-        })
+        metadata: roomMetadata || defaultMetadata
       });
-      console.log(`✓ Room created: ${roomName}`);
+      console.log(`✓ Room created: ${roomName} and metadata: ${roomMetadata || defaultMetadata}`);
     } catch (error: any) {
       if (error.message && error.message.includes('already exists')) {
         console.log(`Room ${roomName} already exists, proceeding...`);

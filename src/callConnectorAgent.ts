@@ -1,6 +1,7 @@
 import { ExcelReader, CustomerRecord } from './excelReader';
 import { RoomManager } from './roomManager';
 import { SIPManager, SIPConfig } from './sipManager';
+import { MetadataUtils } from './metadataUtils';
 
 export interface CallConnectorConfig {
   livekitUrl: string;
@@ -87,34 +88,48 @@ export class CallConnectorAgent {
   }
 
   async processCustomer(customer: CustomerRecord, callNumber: number): Promise<void> {
-    const roomName = `call-${customer.name.replace(/[^a-zA-Z0-9]/g, '')}-${Date.now()}`;
+    const roomName = `dealership-${customer.name.replace(/[^a-zA-Z0-9]/g, '')}-${Date.now()}`;
+    const sessionId = `session-${Date.now()}-${callNumber}`;
 
     try {
-      // 1. Create room for the call
-      console.log(`  📝 Creating room: ${roomName}`);
-      await this.roomManager.createRoom(roomName);
+      // 1. Prepare metadata for the call
+      console.log(`  📋 Preparing customer metadata...`);
+      const customerAttributes = MetadataUtils.createCustomerAttributes(customer, 'customer_outreach');
+      const roomMetadata = MetadataUtils.createRoomMetadata(customer, sessionId);
+      const participantMetadata = MetadataUtils.createParticipantMetadata(customer);
+      const formattedAttributes = MetadataUtils.formatForParticipantAttributes(customerAttributes);
 
-      // 2. Generate token for AI agent
+      // Log metadata information
+      MetadataUtils.logMetadataInfo(customer, customerAttributes, roomMetadata);
+
+      // 2. Create room with call context metadata
+      console.log(`  📝 Creating room: ${roomName}`);
+      await this.roomManager.createRoom(roomName, roomMetadata);
+
+      // 3. Generate token for AI agent
       console.log(`  🤖 Preparing AI agent token`);
       const agentToken = await this.roomManager.generateAgentToken(
         roomName,
         this.config.aiAgentIdentity!
       );
 
-      // 3. Add AI agent to room (placeholder - you'll need to integrate with your AI agent)
-      console.log(`  🔗 AI agent token generated for room: ${roomName}`);
-      await this.notifyAIAgent(roomName, agentToken, customer);
+      // 4. Notify AI agent with customer context
+      console.log(`  🔗 Notifying AI agent with customer context...`);
+      await this.notifyAIAgent(roomName, agentToken, customer, customerAttributes);
 
-      // 4. Initiate outbound call
-      console.log(`  📞 Making call to ${customer.phoneNumber}`);
+      // 5. Initiate outbound call with customer attributes
+      console.log(`  📞 Making call to +${customer.phoneNumber}`);
       const sipParticipant = await this.sipManager.makeOutboundCall(
         `+${customer.phoneNumber}`,
         roomName,
-        customer.name
+        customer.name,
+        formattedAttributes,
+        participantMetadata
       );
 
       console.log(`  ✅ Call initiated successfully for ${customer.name}`);
       console.log(`     Room: ${roomName}`);
+      console.log(`     Session ID: ${sessionId}`);
       console.log(`     SIP Participant ID: ${sipParticipant.participantIdentity}`);
 
     } catch (error) {
@@ -123,15 +138,46 @@ export class CallConnectorAgent {
     }
   }
 
-  private async notifyAIAgent(roomName: string, token: string, customer: CustomerRecord): Promise<void> {
+  private async notifyAIAgent(
+    roomName: string,
+    token: string,
+    customer: CustomerRecord,
+    customerAttributes?: any
+  ): Promise<void> {
     // This is a placeholder for AI agent integration
     // You would implement the actual logic to connect your AI agent to the room here
     console.log(`  🤖 [PLACEHOLDER] AI agent should join room: ${roomName}`);
     console.log(`     Token: ${token.substring(0, 20)}...`);
-    console.log(`     Customer info: ${customer.name} - ${customer.phoneNumber}`);
+    console.log(`     Customer: ${customer.name} - ${customer.phoneNumber}`);
 
-    // Example: You might send a webhook, use a message queue, or directly call your AI agent service
-    // await this.aiAgentService.joinRoom(roomName, token, customer);
+    if (customerAttributes) {
+      console.log(`     Customer Type: ${customerAttributes.customer_type}`);
+      console.log(`     Account Status: ${customerAttributes.account_status}`);
+      console.log(`     Language: ${customerAttributes.language}`);
+      if (customerAttributes.purchase_history) {
+        console.log(`     Purchase History: ${customerAttributes.purchase_history}`);
+      }
+      if (customerAttributes.special_notes) {
+        console.log(`     Special Notes: ${customerAttributes.special_notes}`);
+      }
+    }
+
+    // Example integration methods:
+    //
+    // 1. Webhook to your AI agent service:
+    // await fetch('https://your-ai-agent.com/join-room', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify({ roomName, token, customer, customerAttributes })
+    // });
+    //
+    // 2. Message queue (Redis/RabbitMQ):
+    // await redisClient.publish('ai-agent-rooms', JSON.stringify({
+    //   roomName, token, customer, customerAttributes
+    // }));
+    //
+    // 3. Direct API call to your agent:
+    // await this.aiAgentService.joinRoom(roomName, token, customer, customerAttributes);
   }
 
   async listActiveRooms(): Promise<any[]> {

@@ -59,12 +59,29 @@ AI_AGENT_IDENTITY=ai-agent
 
 ## Excel File Format
 
-Your Excel file should have the following columns:
-
+### Basic Format (Required Columns)
 | name   | phoneNumber   |
 |--------|---------------|
 | John   | +1234567890   |
 | Jane   | +1987654321   |
+
+### Enhanced Format (With Customer Metadata)
+| name | phoneNumber | customer_type | account_status | purchase_history | last_contact_date | special_notes | language | timezone | preferences |
+|------|-------------|---------------|----------------|------------------|-------------------|---------------|----------|----------|-------------|
+| John Doe | +1234567890 | premium | active | electronics,books | 2025-08-15 | VIP customer | en-US | EST | email_contact |
+| Jane Smith | +1987654321 | standard | active | clothing,home | 2025-07-20 | Interested in new products | en-US | PST | sms_contact |
+
+### Supported Metadata Fields
+- **customer_type**: `premium`, `standard`, `new` (default: `standard`)
+- **account_status**: `active`, `inactive`, `suspended` (default: `active`)
+- **purchase_history**: Comma-separated categories
+- **last_contact_date**: ISO date string (YYYY-MM-DD)
+- **special_notes**: Any special instructions for the AI agent
+- **language**: Language code like `en-US`, `es-ES` (default: `en-US`)
+- **timezone**: Timezone abbreviation like `EST`, `PST`
+- **preferences**: Contact preferences like `email_contact`, `sms_contact`
+
+All metadata fields are **optional** - the system works with just `name` and `phoneNumber`.
 
 ## Usage
 
@@ -135,17 +152,52 @@ The system now uses **optimized SIP trunk management**:
 - ✅ **Proper Cleanup**: Removes only call-connector related resources
 - ✅ **Cost Efficient**: No unnecessary trunk creation per call
 
+## Customer Metadata Integration
+
+The system now **automatically passes rich customer context** to your AI agent through multiple channels:
+
+### 🎯 How Metadata is Passed
+
+1. **Participant Attributes** (Primary): Customer data attached to the SIP participant
+   - Available immediately when AI agent joins the room
+   - Includes customer type, purchase history, preferences, etc.
+
+2. **Room Metadata**: Call context and session information
+   - Call purpose, timing, agent persona configuration
+
+3. **Participant Metadata**: Essential customer identification data
+
+### 📋 What Your AI Agent Receives
+
+```json
+{
+  "customer_name": "John Doe",
+  "customer_phone": "+1234567890",
+  "customer_type": "premium",
+  "account_status": "active",
+  "purchase_history": "electronics,books",
+  "preferences": "email_contact",
+  "language": "en-US",
+  "timezone": "EST",
+  "last_contact_date": "2025-08-15",
+  "special_notes": "VIP customer - prefers morning calls",
+  "call_initiated_at": "2025-09-27T10:30:00Z",
+  "call_purpose": "customer_outreach"
+}
+```
+
 ## Integration with Your AI Agent
 
 The system includes a placeholder for AI agent integration in `src/callConnectorAgent.ts`:
 
 ```typescript
-private async notifyAIAgent(roomName: string, token: string, customer: CustomerRecord): Promise<void> {
-  // Implement your AI agent integration here
-  // Examples:
-  // - Send webhook to your AI agent service
-  // - Use message queue (Redis, RabbitMQ, etc.)
-  // - Direct API call to your agent
+private async notifyAIAgent(
+  roomName: string,
+  token: string,
+  customer: CustomerRecord,
+  customerAttributes?: any
+): Promise<void> {
+  // Your AI agent integration here
 }
 ```
 
